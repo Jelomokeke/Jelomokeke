@@ -1,0 +1,9 @@
+{
+  "name": "Klas — School finance",
+  "short_name": "Klas",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#0c1222",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

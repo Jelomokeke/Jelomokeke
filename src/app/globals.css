@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/*
+ * Klas design language
+ * Calm, premium, operational. Off-white canvas, white glassy surfaces, cobalt for action,
+ * a lime accent for highlights, and an ink-dark surface for the Copilot dock and hero cards.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #fafafa;
+  --color-surface: #ffffff;
+  --color-ink: #0c1222;
+  --color-ink-2: #1e2533;
+  --color-muted: #667085;
+  --color-subtle: #98a2b3;
+  --color-line: #eaecf0;
+  --color-line-2: #f2f4f7;
+
+  --color-cobalt-50: #eef4ff;
+  --color-cobalt-100: #dbe7fe;
+  --color-cobalt-200: #bfd3fe;
+  --color-cobalt-300: #93b4fd;
+  --color-cobalt-400: #6090fa;
+  --color-cobalt-500: #3b6ef5;
+  --color-cobalt-600: #2563eb;
+  --color-cobalt-700: #1d4fd7;
+  --color-cobalt-800: #1e41ae;
+
+  --color-lime-accent: #d4f65c;
+  --color-lime-soft: #f1fccf;
+
+  --color-paid: #10b981;
+  --color-paid-ink: #047857;
+  --color-paid-soft: #ecfdf5;
+  --color-pending: #f59e0b;
+  --color-pending-ink: #b45309;
+  --color-pending-soft: #fffbeb;
+  --color-owing: #ef4444;
+  --color-owing-ink: #b91c1c;
+  --color-owing-soft: #fef2f2;
+
+  --radius-card: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 12px 32px -18px rgb(16 24 40 / 0.14);
+  --shadow-float: 0 18px 50px -20px rgb(12 18 34 / 0.35), 0 2px 6px rgb(12 18 34 / 0.08);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt-600);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  ::selection { background: var(--color-cobalt-100); }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "cv11";
+}
+
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+@utility card {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgb(234 236 240 / 0.7);
+}
+
+/* Ambient gradient wash at the top of the canvas (soft, never loud). */
+.canvas-wash {
+  background:
+    radial-gradient(60rem 22rem at 12% -6rem, rgb(212 246 92 / 0.16), transparent 70%),
+    radial-gradient(48rem 20rem at 55% -8rem, rgb(251 191 146 / 0.14), transparent 70%),
+    radial-gradient(52rem 22rem at 92% -6rem, rgb(147 180 253 / 0.22), transparent 70%);
+}
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: #d0d5dd transparent; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fade-up 0.35s ease-out both; }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.animate-slide-in { animation: slide-in 0.25s ease-out both; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .print-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
