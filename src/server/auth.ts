@@ -1,10 +1,10 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { hashPassword, verifyPassword } from "./password";
 import { and, eq, gt } from "drizzle-orm";
-import { db, schema } from "@/server/db";
+import { db, schema, DEMO_MODE } from "@/server/db";
 import { permissionsFor, type Permission } from "@/lib/permissions";
 import { audit, ForbiddenError, type Ctx } from "@/server/services/core";
 
@@ -16,6 +16,42 @@ const LOCK_MINUTES = 15;
 export { hashPassword, verifyPassword };
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+// ── Signed (stateless) sessions for the hosted demo ──
+// In demo mode every serverless instance has its own copy of the database, so a session row written by one
+// instance is invisible to the next. Demo sessions are therefore HMAC-signed cookies that any instance of the
+// same deployment can verify. SESSION_SECRET overrides the per-build secret baked in by next.config.ts.
+type SessionRow = { id: string; userId: string; activeSchoolId: string | null; ip?: string | null };
+const SIGNED_PREFIX = "s1.";
+const signingSecret = () => process.env.SESSION_SECRET || process.env.KLAS_BUILD_SECRET || "klas-local-demo-secret";
+const mac = (body: string) => createHmac("sha256", signingSecret()).update(body).digest("base64url");
+
+function signSession(userId: string, schoolId: string | null) {
+  const body = Buffer.from(JSON.stringify({ u: userId, s: schoolId, e: Date.now() + SESSION_DAYS * 86_400_000 })).toString("base64url");
+  return `${SIGNED_PREFIX}${body}.${mac(body)}`;
+}
+
+function verifySigned(token: string): SessionRow | null {
+  const [body, sig] = token.slice(SIGNED_PREFIX.length).split(".");
+  if (!body || !sig) return null;
+  const expected = Buffer.from(mac(body)), given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(body, "base64url").toString()) as { u: string; s: string | null; e: number };
+    if (typeof p.u !== "string" || p.e < Date.now()) return null;
+    return { id: "signed", userId: p.u, activeSchoolId: p.s };
+  } catch {
+    return null;
+  }
+}
+
+const cookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production" && process.env.KLAS_INSECURE_COOKIES !== "1",
+  path: "/",
+  maxAge: SESSION_DAYS * 86400,
+});
 
 // ── Simple in-memory rate limiter (per IP) for auth endpoints ──
 const buckets = new Map<string, { count: number; reset: number }>();
@@ -71,6 +107,10 @@ export async function login(email: string, password: string): Promise<{ ok: true
 }
 
 export async function startSession(userId: string, schoolId: string | null) {
+  if (DEMO_MODE) {
+    (await cookies()).set(COOKIE, signSession(userId, schoolId), cookieOptions());
+    return;
+  }
   const token = randomBytes(32).toString("base64url");
   const h = await headers();
   db.insert(schema.authSessions)
@@ -83,19 +123,13 @@ export async function startSession(userId: string, schoolId: string | null) {
       ip: await clientIp(),
     })
     .run();
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.KLAS_INSECURE_COOKIES !== "1",
-    path: "/",
-    maxAge: SESSION_DAYS * 86400,
-  });
+  (await cookies()).set(COOKIE, token, cookieOptions());
 }
 
 export async function logout() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) {
+  if (token && !token.startsWith(SIGNED_PREFIX)) {
     db.update(schema.authSessions)
       .set({ expiresAt: new Date(0).toISOString() })
       .where(eq(schema.authSessions.id, sha256(token)))
@@ -104,9 +138,10 @@ export async function logout() {
   jar.set(COOKIE, "", { path: "/", maxAge: 0 });
 }
 
-async function currentSession() {
+async function currentSession(): Promise<SessionRow | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
+  if (token.startsWith(SIGNED_PREFIX)) return DEMO_MODE ? verifySigned(token) : null;
   return (
     db.select().from(schema.authSessions)
       .where(and(eq(schema.authSessions.id, sha256(token)), gt(schema.authSessions.expiresAt, new Date().toISOString())))
@@ -121,6 +156,10 @@ export async function switchSchool(schoolId: string) {
     .where(and(eq(schema.memberships.userId, session.userId), eq(schema.memberships.schoolId, schoolId), eq(schema.memberships.status, "active")))
     .get();
   if (!m) throw new ForbiddenError("school.switch");
+  if (session.id === "signed") {
+    (await cookies()).set(COOKIE, signSession(session.userId, schoolId), cookieOptions());
+    return;
+  }
   db.update(schema.authSessions).set({ activeSchoolId: schoolId }).where(eq(schema.authSessions.id, session.id)).run();
 }
 
@@ -142,7 +181,7 @@ export async function getCtx(): Promise<Ctx | null> {
     membership = db.select().from(schema.memberships)
       .where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.status, "active"))).get();
     if (!membership) return null;
-    db.update(schema.authSessions).set({ activeSchoolId: membership.schoolId }).where(eq(schema.authSessions.id, session.id)).run();
+    if (session.id !== "signed") db.update(schema.authSessions).set({ activeSchoolId: membership.schoolId }).where(eq(schema.authSessions.id, session.id)).run();
   }
   return {
     userId: user.id,

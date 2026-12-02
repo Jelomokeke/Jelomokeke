@@ -7,8 +7,10 @@ import { activateFirstTerm, provisionSchool } from "@/server/services/onboarding
 import { DomainError } from "@/server/services/core";
 import { run } from "./run";
 import { headers } from "next/headers";
+import { DEMO_MODE } from "@/server/db";
 
 export async function signupAction(_: unknown, form: FormData) {
+  if (DEMO_MODE) return { error: "Sign-up is turned off on the hosted demo, which resets regularly. Explore Brightfield Academy with a demo role instead, or run Klas on your own server to create a school." };
   const ip = (await headers()).get("x-forwarded-for") ?? "local";
   if (!rateLimit(`signup:${ip}`, 5, 3600_000)) return { error: "Too many sign-ups from this network. Try again later." };
   const password = String(form.get("password") ?? "");
