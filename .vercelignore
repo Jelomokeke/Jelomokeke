@@ -1,0 +1,10 @@
+node_modules
+.next
+.vercel
+data/*.db
+data/*.db-*
+data/uploads
+coverage
+*.tsbuildinfo
+.env
+.env.local
