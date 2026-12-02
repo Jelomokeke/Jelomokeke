@@ -1,6 +1,7 @@
 import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
 import { newId } from "@/lib/ids";
 import { DomainError } from "@/server/services/core";
 
@@ -8,6 +9,8 @@ const ALLOWED = new Map([
   ["application/pdf", ".pdf"], ["image/jpeg", ".jpg"], ["image/png", ".png"], ["image/webp", ".webp"],
 ]);
 const MAX = 5 * 1024 * 1024;
+// Serverless hosts only allow writes under /tmp (demo mode); otherwise keep files beside the database.
+const ROOT = process.env.VERCEL ? path.join(os.tmpdir(), "klas-uploads") : path.join(process.cwd(), "data", "uploads");
 
 /**
  * Local object storage for evidence attachments (swap for S3/GCS in production — see docs).
@@ -20,7 +23,7 @@ export async function saveUpload(schoolId: string, kind: string, file: File) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const magicOk = ext === ".pdf" ? bytes.subarray(0, 4).toString() === "%PDF" : ext === ".png" ? bytes[0] === 0x89 : ext === ".jpg" ? bytes[0] === 0xff && bytes[1] === 0xd8 : true;
   if (!magicOk) throw new DomainError("The file content doesn't match its type.");
-  const dir = path.join(process.cwd(), "data", "uploads", schoolId, kind);
+  const dir = path.join(ROOT, schoolId, kind);
   await fs.mkdir(dir, { recursive: true });
   const stored = `${newId()}${ext}`;
   await fs.writeFile(path.join(dir, stored), bytes);
@@ -28,7 +31,7 @@ export async function saveUpload(schoolId: string, kind: string, file: File) {
 }
 
 export function uploadAbsPath(rel: string) {
-  const base = path.join(process.cwd(), "data", "uploads");
+  const base = ROOT;
   const p = path.normalize(path.join(base, rel));
   if (!p.startsWith(base + path.sep)) throw new DomainError("Invalid path");
   return p;

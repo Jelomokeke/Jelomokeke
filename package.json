@@ -2,7 +2,7 @@
   "name": "klas",
   "version": "1.0.0",
   "private": true,
-  "description": "Klas — the finance-first operating system for Nigerian creche, nursery and primary schools.",
+  "description": "Klas \u2014 the finance-first operating system for Nigerian creche, nursery and primary schools.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +12,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "setup": "tsx scripts/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vercel-build": "tsx scripts/build-demo-db.ts && next build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -42,5 +43,8 @@
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

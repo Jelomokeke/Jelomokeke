@@ -24,6 +24,7 @@ export type ShellProps = {
   term: { label: string; progress: number } | null;
   notifications: Notification[];
   canCopilot: boolean;
+  demo?: boolean;
   children: ReactNode;
 };
 
@@ -124,6 +125,11 @@ export function AppShell(p: ShellProps) {
             </div>
           </div>
         </header>
+        {p.demo && (
+          <div className="mx-4 mt-3 rounded-2xl bg-lime-soft px-4 py-2 text-[12.5px] text-ink ring-1 ring-lime-accent lg:mx-6 no-print" role="status">
+            <b>Demo environment.</b> You're exploring a fictional school. Changes work but reset periodically — don't enter real student or payment data.
+          </div>
+        )}
         <main className="px-4 pb-24 pt-6 lg:px-6">{p.children}</main>
       </div>
       {paletteOpen && <CommandPalette nav={p.nav} onClose={() => setPaletteOpen(false)} />}

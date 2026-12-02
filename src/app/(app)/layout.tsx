@@ -5,7 +5,7 @@ import { RowLinks } from "@/components/client";
 import { getSchool } from "@/server/services/core";
 import { getActiveTerm } from "@/server/services/academic";
 import { listNotifications } from "@/server/services/admin";
-import { db, schema } from "@/server/db";
+import { db, schema, DEMO_MODE } from "@/server/db";
 import { and, eq } from "drizzle-orm";
 import { ROLE_LABELS } from "@/lib/permissions";
 import { daysBetween, today } from "@/lib/dates";
@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       term={term ? { label: term.label, progress } : null}
       notifications={listNotifications(ctx, 25).map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, severity: n.severity, createdAt: n.createdAt, read: n.read }))}
       canCopilot={ctx.permissions.has("copilot.use")}
+      demo={DEMO_MODE}
     >
       <RowLinks />
       {children}

@@ -122,6 +122,18 @@ Run `npm run setup` (or start empty and use `/signup`) against the mounted volum
 (cookies are `Secure` in production). Back up `data/` (database and uploads) regularly and test restores.
 For multi-campus scale, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for moving to PostgreSQL and object storage.
 
+## Hosting on Vercel (demo)
+
+The repo is Vercel-ready (`vercel.json`, `npm run vercel-build`). Import the GitHub repository in Vercel —
+no settings or environment variables are required. During the build, the demo school is seeded into
+`data/demo.db`, which ships with the serverless functions; each function instance copies it to `/tmp`.
+
+Because Vercel functions have no persistent disk, **this is a resettable demo**: changes work but are lost on
+cold starts and aren't shared between instances, and a banner says so. For a production school on Vercel,
+point Klas at a hosted database (e.g. Turso/libSQL or Postgres) — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) —
+or run the Docker image on a server with a volume. Optional env vars: `ANTHROPIC_API_KEY`, `PAYSTACK_SECRET_KEY`,
+`KLAS_TODAY` (defaults to 2026-12-01 on Vercel so the seeded term looks current).
+
 ## Compliance notes
 
 Payroll statutory deductions (pension, PAYE) are configurable estimates and must be validated with a qualified
