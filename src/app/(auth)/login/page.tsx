@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </ul>
           </div>
           <div className="relative grid grid-cols-3 gap-3">
-            {[["82%", "fees collected"], ["₦0", "unreconciled"], ["3 min", "to close a term"]].map(([v, l]) => (
+            {[["₦", "kobo-exact Naira maths"], ["7", "built-in staff roles"], ["0", "payments ever deleted"]].map(([v, l]) => (
               <div key={l} className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 backdrop-blur">
                 <div className="font-display text-2xl font-semibold num">{v}</div>
                 <div className="mt-1 text-[12px] text-white/60">{l}</div>
